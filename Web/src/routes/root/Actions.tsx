@@ -112,15 +112,21 @@ function Actions() {
     const inputParsed = ParseInput(eRequest, inputValue);
     const request = CreateRequest(eRequest, fromValue, toValue, inputParsed);
 
-    toggle.open();
+    // Compare the parsed request body so equivalent input formats can reuse the result.
+    let response = convertHook.data;
+    if (
+      !response ||
+      JSON.stringify(convertHook.variables) !== JSON.stringify(request)
+    ) {
+      toggle.open();
+      response = await convertHook.mutateAsync(request);
+      toggle.close();
+    }
 
-    const response = await convertHook.mutateAsync(request);
     if (response) {
       const [, setOutputValue] = context.GetOutput();
       setOutputValue(ToOutput(response));
     }
-
-    toggle.close();
   };
 
   const SwapFromTo = () => {

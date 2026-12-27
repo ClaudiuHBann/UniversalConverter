@@ -54,6 +54,7 @@ export const useFromTo = (context: UCContext, category: ECategory) => {
 
 export const useConvert = (category: ECategory, context?: UCContext) => {
   return useMutation({
+    mutationKey: ["convert", category],
     mutationFn: async (request: BaseRequest) =>
       await categoryToService
         .get(category)
