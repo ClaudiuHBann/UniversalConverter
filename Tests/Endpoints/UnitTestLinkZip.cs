@@ -8,11 +8,6 @@ namespace Tests.Endpoints
 [TestFixture]
 internal class UnitTestLinkZip : UnitTestBase
 {
-    private const string _urlLongRR = "https://www.youtube.com/watch?v=dQw4w9WgXcQ";
-    private static readonly string _urlShortRR = GetPrefix() + '1'; // code 1 is the _urlLongRR's code;
-
-    // TODO: Add a dynamic test case
-
     private readonly LinkZipUCService _service;
 
     public UnitTestLinkZip()
@@ -25,12 +20,10 @@ internal class UnitTestLinkZip : UnitTestBase
     {
         From = "Longifier",
         To = "Shortifier",
-        URLs = [_urlLongRR]
+        URLs = ["https://example.com/"]
     };
 
     private static readonly object[] _input = [
-        new object[] { true, new List<string>() { _urlShortRR }, _requestValid },
-        new object[] { true, new List<string>() { _urlLongRR }, new LinkZipRequest(_requestValid) { From = "Shortifier", To = "Longifier", URLs = [_urlShortRR] } },
         new object[] { false, new List<string>(), new LinkZipRequest(_requestValid) { URLs = Enumerable.Range(0, 70).Select(i => i.ToString()).ToList() } }, // more than the maximum number of links
         new object[] { false, new List<string>(), new LinkZipRequest(_requestValid) { URLs = ["https://www.ma-ta.e.pe.mine.7-cutite/?"] } }, // invalid link
         new object[] { false, new List<string>(), new LinkZipRequest(_requestValid) { To = "XXX" } }, // invalid To
@@ -49,6 +42,20 @@ internal class UnitTestLinkZip : UnitTestBase
         return "hbann.ro/LinkZip?code=";
 #endif
     }
+
+    [Test]
+    public async Task TestConvertRoundTrip() =>
+        await Try(true, async () =>
+                        {
+                            var shortened = await _service.Convert(_requestValid);
+                            Assert.That(shortened.URLs, Has.Count.EqualTo(1));
+                            Assert.That(shortened.URLs[0], Does.StartWith(GetPrefix()));
+
+                            var request = new LinkZipRequest { From = "Shortifier", To = "Longifier",
+                                                               URLs = shortened.URLs };
+                            var expanded = await _service.Convert(request);
+                            Assert.That(expanded.URLs, Is.EqualTo(_requestValid.URLs));
+                        });
 
     [TestCaseSource(nameof(_input))]
     public async Task TestConvert(bool valid, List<string> result, LinkZipRequest request) =>

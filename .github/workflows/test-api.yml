@@ -7,11 +7,27 @@ on:
 
 env:
   ASPNETCORE_ENVIRONMENT: Development
-  USER_SECRETS: ${{ secrets.USERSECRETS }}
 
 jobs:
   test:
     runs-on: ubuntu-latest
+    env:
+      ConnectionStringUC: Host=127.0.0.1;Port=5432;Database=uc_test;Username=uc_test;Password=uc_test
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: uc_test
+          POSTGRES_USER: uc_test
+          POSTGRES_PASSWORD: uc_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U uc_test -d uc_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
 
     steps:
       - uses: actions/checkout@v4
@@ -27,12 +43,15 @@ jobs:
           dotnet workload restore
           dotnet restore API.csproj
 
-      - name: Build & Run API
+      - name: Build API
+        working-directory: ./API
+        run: dotnet build --no-restore API.csproj
+
+      - name: Initialize test database
         working-directory: ./API
         run: |
-          echo $USER_SECRETS > secrets.json
-          dotnet build --no-restore API.csproj
-          dotnet run --project ./API.csproj &
+          dotnet tool restore
+          dotnet ef database update --no-build
 
       - name: Restore Tests's workload and dependencies
         working-directory: ./Tests
@@ -40,8 +59,19 @@ jobs:
           dotnet workload restore
           dotnet restore
 
-      - name: Build & Run Tests
-        working-directory: ./Tests
+      - name: Run API and tests
+        working-directory: ./API
         run: |
-          echo $USER_SECRETS > secrets.json
-          dotnet test --no-restore
+          dotnet bin/Debug/net8.0/API.dll > "$RUNNER_TEMP/uc-api.log" 2>&1 &
+          api_pid=$!
+          trap 'kill "$api_pid" 2>/dev/null || true' EXIT
+
+          curl --fail --silent --show-error --retry 30 --retry-connrefused --retry-delay 1 --max-time 2 --retry-max-time 60 --output /dev/null http://localhost:32406/swagger/index.html
+          dotnet test ../Tests/Tests.csproj --no-restore
+
+      - name: Show API log on failure
+        if: failure()
+        run: |
+          if [ -f "$RUNNER_TEMP/uc-api.log" ]; then
+            cat "$RUNNER_TEMP/uc-api.log"
+          fi
