@@ -20,18 +20,12 @@ export class BaseUCService<
   TRequest extends BaseRequest,
   TResponse extends BaseResponse
 > {
-  readonly urlBase: string = "";
+  readonly urlBase: string = "/api/";
   readonly axiosConfig = {
     validateStatus: () => true,
   };
 
-  protected constructor() {
-    if (import.meta.env.DEV) {
-      this.urlBase = "http://localhost:32406/";
-    } else {
-      this.urlBase = "http://162.55.32.18:32406/";
-    }
-  }
+  protected constructor() {}
 
   protected GetControllerName() {
     throw new Error("Not implemented");
