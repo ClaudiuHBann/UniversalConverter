@@ -96,7 +96,12 @@ function Actions() {
   }, [fromValueNew, toValueNew]);
 
   const convertHook = useConvert(ToCategory(category)!, context!);
-  const swapVersion = useRef(0);
+  const conversionVersion = useRef(0);
+
+  useEffect(() => {
+    conversionVersion.current++;
+  }, [category]);
+
   const convert = async () => {
     if (!context) {
       return;
@@ -109,7 +114,7 @@ function Actions() {
 
     const eRequest = ToRequest(eCategory);
 
-    const version = swapVersion.current;
+    const version = conversionVersion.current;
     const [inputValue] = context.GetInput();
     const inputParsed = ParseInput(eRequest, inputValue);
     const request = CreateRequest(eRequest, fromValue, toValue, inputParsed);
@@ -125,8 +130,8 @@ function Actions() {
       toggle.close();
     }
 
-    // A response for the previous direction must not overwrite swapped values.
-    if (response && version === swapVersion.current) {
+    // Ignore results from before a swap or category change.
+    if (response && version === conversionVersion.current) {
       const [, setOutputValue] = context.GetOutput();
       setOutputValue(ToOutput(response));
     }
@@ -137,11 +142,10 @@ function Actions() {
       return;
     }
 
-    swapVersion.current++;
+    conversionVersion.current++;
     const [inputValue, setInputValue] = context.GetInput();
     const [outputValue, setOutputValue] = context.GetOutput();
 
-    context.SetInputChanged();
     setInputValue(outputValue);
     setOutputValue(inputValue);
 
