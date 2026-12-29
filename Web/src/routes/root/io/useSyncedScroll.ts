@@ -11,34 +11,51 @@ export function useSyncedScroll(outputValue: string | undefined) {
       return;
     }
 
-    // A result can arrive after the user has already scrolled the input.
-    output.scrollTop = input.scrollTop;
-    let inputTop = input.scrollTop;
-    let outputTop = output.scrollTop;
+    // Results may arrive after the user has already scrolled the input.
+    let top = input.scrollTop;
+    const fields = [input, output].map((element) => ({
+      element,
+      lastTop: element.scrollTop,
+      height: element.clientHeight,
+    }));
 
-    // Remember the actual positions so a shorter field reaching its limit
-    // doesn't scroll the other field back when the browser fires its event.
-    const onInputScroll = () => {
-      if (input.scrollTop !== inputTop) {
-        inputTop = input.scrollTop;
-        output.scrollTop = inputTop;
-        outputTop = output.scrollTop;
+    // Keep the requested offset even when only one field can reach it.
+    const align = () => {
+      for (const field of fields) {
+        const { element } = field;
+        if (element.scrollTop !== top) {
+          element.scrollTop = top;
+        }
+        field.lastTop = element.scrollTop;
+        field.height = element.clientHeight;
       }
     };
 
-    const onOutputScroll = () => {
-      if (output.scrollTop !== outputTop) {
-        outputTop = output.scrollTop;
-        input.scrollTop = outputTop;
-        inputTop = input.scrollTop;
+    const onScroll = (event: Event) => {
+      const field = event.currentTarget === input ? fields[0] : fields[1];
+      const { element } = field;
+      // Ignore our own scroll events and browser adjustments during a resize.
+      if (
+        element.scrollTop === field.lastTop ||
+        element.clientHeight !== field.height
+      ) {
+        return;
       }
+      top = element.scrollTop;
+      align();
     };
 
-    input.addEventListener("scroll", onInputScroll);
-    output.addEventListener("scroll", onOutputScroll);
+    align();
+    const observer = new ResizeObserver(align);
+    for (const { element } of fields) {
+      element.addEventListener("scroll", onScroll);
+      observer.observe(element);
+    }
     return () => {
-      input.removeEventListener("scroll", onInputScroll);
-      output.removeEventListener("scroll", onOutputScroll);
+      observer.disconnect();
+      for (const { element } of fields) {
+        element.removeEventListener("scroll", onScroll);
+      }
     };
   }, [outputValue]);
 
