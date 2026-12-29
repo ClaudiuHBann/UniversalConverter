@@ -68,13 +68,6 @@ function Actions() {
   const toValueNew = FindFromTo(context, category, searchParamsEx, false);
   const [toValue, setToValue] = useState<string | null>(toValueNew);
 
-  const inputValue = context?.GetInput()[0] ?? "";
-  const selection = { category, fromValue, toValue, inputValue };
-  const latest = useRef(selection);
-  useLayoutEffect(() => {
-    latest.current = selection;
-  });
-
   const UpdateFrom = (value: string | null) => {
     setFromValue(value);
 
@@ -103,6 +96,18 @@ function Actions() {
   }, [fromValueNew, toValueNew]);
 
   const convertHook = useConvert(ToCategory(category)!, context!);
+  const conversionVersion = useRef(0);
+
+  const inputValue = context?.GetInput()[0] ?? "";
+  const latestInput = useRef(inputValue);
+  useLayoutEffect(() => {
+    latestInput.current = inputValue;
+  }, [inputValue]);
+
+  useLayoutEffect(() => {
+    conversionVersion.current++;
+  }, [category, fromValue, toValue]);
+
   const convert = async () => {
     if (!context) {
       return;
@@ -115,6 +120,7 @@ function Actions() {
 
     const eRequest = ToRequest(eCategory);
 
+    const version = conversionVersion.current;
     const inputParsed = ParseInput(eRequest, inputValue);
     const request = CreateRequest(eRequest, fromValue, toValue, inputParsed);
 
@@ -129,37 +135,39 @@ function Actions() {
       toggle.close();
     }
 
-    const current = latest.current;
-    if (
-      !response ||
-      current.category !== category ||
-      current.fromValue !== fromValue ||
-      current.toValue !== toValue
-    ) {
+    if (!response || version !== conversionVersion.current) {
       return;
     }
 
     // Separators can change while the request is pending. Reuse the result
     // only if the current input still represents the same values in order.
-    if (current.inputValue !== inputValue) {
-      const values = ParseInput(eRequest, current.inputValue);
+    const currentInput = latestInput.current;
+    if (currentInput !== inputValue) {
+      const values = ParseInput(eRequest, currentInput);
       if (
-        !current.inputValue.trim() ||
+        !currentInput.trim() ||
         values.length !== inputParsed.length ||
-        values.some((value, i) => !Object.is(value, inputParsed[i]))
+        values.some((value, i) => value !== inputParsed[i])
       ) {
         return;
       }
     }
 
     const [, setOutputValue] = context.GetOutput();
-    setOutputValue(ToOutput(response, current.inputValue));
+    setOutputValue(ToOutput(response, currentInput));
   };
 
   const SwapFromTo = () => {
-    if (!context) {
+    if (!context || !fromValue || !toValue) {
       return;
     }
+
+    conversionVersion.current++;
+    const [inputValue, setInputValue] = context.GetInput();
+    const [outputValue, setOutputValue] = context.GetOutput();
+
+    setInputValue(outputValue);
+    setOutputValue(inputValue);
 
     UpdateTo(fromValue);
     UpdateFrom(toValue);

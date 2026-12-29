@@ -23,14 +23,14 @@ function Input({
 
   const searchParamsEx = new URLSearchParamsEx(context);
   const category = searchParamsEx.GetCategory();
+  const defaultValue = context!.GetFromToDefaultValue(category, true) ?? "";
+  const inputChanged = context!.GetInputChanged();
 
   useEffect(() => {
-    if (context!.GetInputChanged()) {
-      return;
+    if (!inputChanged) {
+      setInputValue(defaultValue);
     }
-
-    setInputValue(context!.GetFromToDefaultValue(category, true) || "");
-  }, [context, category]);
+  }, [category, defaultValue, inputChanged, setInputValue]);
 
   return (
     <div style={{ position: "relative" }}>
