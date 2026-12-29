@@ -125,7 +125,7 @@ function Actions() {
 
     if (response) {
       const [, setOutputValue] = context.GetOutput();
-      setOutputValue(ToOutput(response));
+      setOutputValue(ToOutput(response, inputValue));
     }
   };
 

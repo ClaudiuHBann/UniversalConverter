@@ -11,6 +11,7 @@ import {
 } from "./IOShortcutMenu";
 import { URLSearchParamsEx } from "../../../utilities/URLSearchParamsEx";
 import { RefObject, useEffect } from "react";
+import { GetWrap } from "./useSyncedScroll";
 
 function Input({
   textareaRef,
@@ -35,7 +36,7 @@ function Input({
     <div style={{ position: "relative" }}>
       <Textarea
         ref={textareaRef}
-        wrap={inputValue.includes("\n") ? "off" : "soft"}
+        wrap={GetWrap(inputValue, category)}
         variant="filled"
         classNames={{ input: classes.io }}
         size="md"

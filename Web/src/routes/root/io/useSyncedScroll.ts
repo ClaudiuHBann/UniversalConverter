@@ -1,4 +1,18 @@
 import { useLayoutEffect, useRef } from "react";
+import {
+  Whitespace,
+  WhitespaceOrComma,
+} from "../../../utilities/ArrayExtensions";
+import { ECategory } from "../../../utilities/Enums";
+import { ToCategory } from "../../../utilities/EnumsExtensions";
+
+export function GetWrap(value: string, category: string | null) {
+  const separator =
+    ToCategory(category) === ECategory.LinkZip ? Whitespace : WhitespaceOrComma;
+  return value.includes("\n") || value.trim().search(separator) !== -1
+    ? "off"
+    : "soft";
+}
 
 export function useSyncedScroll(outputValue: string | undefined) {
   const inputRef = useRef<HTMLTextAreaElement>(null);
