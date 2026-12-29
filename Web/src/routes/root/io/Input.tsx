@@ -10,9 +10,13 @@ import {
   HandleButtonIconCopy,
 } from "./IOShortcutMenu";
 import { URLSearchParamsEx } from "../../../utilities/URLSearchParamsEx";
-import { useEffect } from "react";
+import { RefObject, useEffect } from "react";
 
-function Input() {
+function Input({
+  textareaRef,
+}: {
+  textareaRef: RefObject<HTMLTextAreaElement>;
+}) {
   const context = useUCContext();
   const [inputValue, setInputValue] = context!.GetInput();
 
@@ -30,6 +34,8 @@ function Input() {
   return (
     <div style={{ position: "relative" }}>
       <Textarea
+        ref={textareaRef}
+        wrap={inputValue.includes("\n") ? "off" : "soft"}
         variant="filled"
         classNames={{ input: classes.io }}
         size="md"
