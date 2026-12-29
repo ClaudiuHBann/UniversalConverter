@@ -1,4 +1,5 @@
 import { Center, Stack, Text, rem } from "@mantine/core";
+import { useSyncedScroll } from "./io/useSyncedScroll";
 import Input from "./io/Input.tsx";
 import Output from "./io/Output.tsx";
 import Actions from "./Actions.tsx";
@@ -27,6 +28,7 @@ function FindCategoryHeader(
 function Root() {
   const context = useUCContext();
   const location = useLocation();
+  const { inputRef, outputRef } = useSyncedScroll(context?.GetOutput()[0]);
 
   const searchParams = new URLSearchParamsEx(context, location.search);
   const category = searchParams.GetCategory();
@@ -37,9 +39,9 @@ function Root() {
         <Stack w="66%" mt={rem(18)} gap={rem(22)}>
           <Text size={rem(31)}>{FindCategoryHeader(context, category)}</Text>
 
-          <Input />
+          <Input textareaRef={inputRef} />
           <Actions />
-          <Output />
+          <Output textareaRef={outputRef} />
         </Stack>
       </Center>
     </AppShellEx>

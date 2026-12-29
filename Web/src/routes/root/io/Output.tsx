@@ -10,9 +10,14 @@ import {
   FindTooltipClear,
 } from "./IOShortcutMenu";
 import { URLSearchParamsEx } from "../../../utilities/URLSearchParamsEx";
-import { useEffect } from "react";
+import { RefObject, useEffect } from "react";
+import { GetWrap } from "./useSyncedScroll";
 
-function Output() {
+function Output({
+  textareaRef,
+}: {
+  textareaRef: RefObject<HTMLTextAreaElement>;
+}) {
   const context = useUCContext();
   const [outputValue, setOutputValue] = context!.GetOutput();
 
@@ -30,6 +35,8 @@ function Output() {
   return (
     <div style={{ position: "relative" }}>
       <Textarea
+        ref={textareaRef}
+        wrap={GetWrap(outputValue, category)}
         variant="filled"
         resize="vertical"
         classNames={{ input: classes.io }}

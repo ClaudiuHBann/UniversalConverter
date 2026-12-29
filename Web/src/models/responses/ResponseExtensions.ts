@@ -7,21 +7,42 @@ import { LinkZipResponse } from "./LinkZipResponse";
 import { RadixResponse } from "./RadixResponse";
 import { TemperatureResponse } from "./TemperatureResponse";
 import { RankResponse } from "./RankResponse";
+import {
+  JoinLikeInput,
+  Whitespace,
+  WhitespaceOrComma,
+} from "../../utilities/ArrayExtensions";
 import { ToStringEResponse } from "../../utilities/EnumsExtensions";
 
-export function ToOutput(response: BaseResponse) {
+export function ToOutput(response: BaseResponse, input: string) {
   switch (response.type) {
     case EResponse.Currency:
-      return (response as CurrencyResponse).money.join("\n");
+      return JoinLikeInput(
+        (response as CurrencyResponse).money,
+        input,
+        WhitespaceOrComma
+      );
 
     case EResponse.LinkZip:
-      return (response as LinkZipResponse).urls.join("\n");
+      return JoinLikeInput(
+        (response as LinkZipResponse).urls,
+        input,
+        Whitespace
+      );
 
     case EResponse.Radix:
-      return (response as RadixResponse).numbers.join("\n");
+      return JoinLikeInput(
+        (response as RadixResponse).numbers,
+        input,
+        WhitespaceOrComma
+      );
 
     case EResponse.Temperature:
-      return (response as TemperatureResponse).temperatures.join("\n");
+      return JoinLikeInput(
+        (response as TemperatureResponse).temperatures,
+        input,
+        WhitespaceOrComma
+      );
 
     default:
       throw new Error(

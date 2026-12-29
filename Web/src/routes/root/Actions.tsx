@@ -9,7 +9,7 @@ import { UCContext, useUCContext } from "../../contexts/UCContext";
 import { useNavigate } from "react-router-dom";
 import { NavigateTo } from "../../utilities/NavigateExtensions";
 import ActionIconEx from "../../components/ActionIconEx";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useConvert } from "../../hooks/Queries";
 import { ToCategory } from "../../utilities/EnumsExtensions";
 import {
@@ -98,9 +98,15 @@ function Actions() {
   const convertHook = useConvert(ToCategory(category)!, context!);
   const conversionVersion = useRef(0);
 
-  useEffect(() => {
+  const inputValue = context?.GetInput()[0] ?? "";
+  const latestInput = useRef(inputValue);
+  useLayoutEffect(() => {
+    latestInput.current = inputValue;
+  }, [inputValue]);
+
+  useLayoutEffect(() => {
     conversionVersion.current++;
-  }, [category]);
+  }, [category, fromValue, toValue]);
 
   const convert = async () => {
     if (!context) {
@@ -115,7 +121,6 @@ function Actions() {
     const eRequest = ToRequest(eCategory);
 
     const version = conversionVersion.current;
-    const [inputValue] = context.GetInput();
     const inputParsed = ParseInput(eRequest, inputValue);
     const request = CreateRequest(eRequest, fromValue, toValue, inputParsed);
 
@@ -130,11 +135,26 @@ function Actions() {
       toggle.close();
     }
 
-    // Ignore results from before a swap or category change.
-    if (response && version === conversionVersion.current) {
-      const [, setOutputValue] = context.GetOutput();
-      setOutputValue(ToOutput(response));
+    if (!response || version !== conversionVersion.current) {
+      return;
     }
+
+    // Separators can change while the request is pending. Reuse the result
+    // only if the current input still represents the same values in order.
+    const currentInput = latestInput.current;
+    if (currentInput !== inputValue) {
+      const values = ParseInput(eRequest, currentInput);
+      if (
+        !currentInput.trim() ||
+        values.length !== inputParsed.length ||
+        values.some((value, i) => value !== inputParsed[i])
+      ) {
+        return;
+      }
+    }
+
+    const [, setOutputValue] = context.GetOutput();
+    setOutputValue(ToOutput(response, currentInput));
   };
 
   const SwapFromTo = () => {
