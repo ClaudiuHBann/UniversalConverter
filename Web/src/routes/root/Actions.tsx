@@ -9,7 +9,7 @@ import { UCContext, useUCContext } from "../../contexts/UCContext";
 import { useNavigate } from "react-router-dom";
 import { NavigateTo } from "../../utilities/NavigateExtensions";
 import ActionIconEx from "../../components/ActionIconEx";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useConvert } from "../../hooks/Queries";
 import { ToCategory } from "../../utilities/EnumsExtensions";
 import {
@@ -96,6 +96,7 @@ function Actions() {
   }, [fromValueNew, toValueNew]);
 
   const convertHook = useConvert(ToCategory(category)!, context!);
+  const swapVersion = useRef(0);
   const convert = async () => {
     if (!context) {
       return;
@@ -108,6 +109,7 @@ function Actions() {
 
     const eRequest = ToRequest(eCategory);
 
+    const version = swapVersion.current;
     const [inputValue] = context.GetInput();
     const inputParsed = ParseInput(eRequest, inputValue);
     const request = CreateRequest(eRequest, fromValue, toValue, inputParsed);
@@ -123,16 +125,25 @@ function Actions() {
       toggle.close();
     }
 
-    if (response) {
+    // A response for the previous direction must not overwrite swapped values.
+    if (response && version === swapVersion.current) {
       const [, setOutputValue] = context.GetOutput();
       setOutputValue(ToOutput(response));
     }
   };
 
   const SwapFromTo = () => {
-    if (!context) {
+    if (!context || !fromValue || !toValue) {
       return;
     }
+
+    swapVersion.current++;
+    const [inputValue, setInputValue] = context.GetInput();
+    const [outputValue, setOutputValue] = context.GetOutput();
+
+    context.SetInputChanged();
+    setInputValue(outputValue);
+    setOutputValue(inputValue);
 
     UpdateTo(fromValue);
     UpdateFrom(toValue);
