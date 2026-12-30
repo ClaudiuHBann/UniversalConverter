@@ -37,13 +37,18 @@ public class RadixService
     {
         await base.ConvertValidate(request);
 
-        // check if the number contains invalid characters for the specific base
         var maxBaseIndex = ulong.Parse(request.From);
         var bases = Bases[..(int)maxBaseIndex];
-        if (request.Numbers.Any(number => TrimPrefix(number, maxBaseIndex).Any(c => !bases.Contains(char.ToUpper(c)))))
+        foreach (var number in request.Numbers)
         {
-            throw new ValueException(
-                $"The value converted from {request.From} to {request.To} contains invalid characters!");
+            var digits = TrimPrefix(number, maxBaseIndex);
+            var point = digits.IndexOf('.');
+            if ((point >= 0 && (point == 0 || point == digits.Length - 1 || point != digits.LastIndexOf('.'))) ||
+                digits.Any(c => c != '.' && !bases.Contains(char.ToUpperInvariant(c))))
+            {
+                throw new ValueException(
+                    $"The value converted from {request.From} to {request.To} contains invalid characters!");
+            }
         }
     }
 
@@ -68,7 +73,7 @@ public class RadixService
             number = number[2..];
         }
 
-        return number.TrimStart('0');
+        return number;
     }
 
     private static bool WillOverflow(string number, ulong from)
@@ -90,7 +95,34 @@ public class RadixService
 
     private static string ToBase(string number, ulong from, ulong to, bool checkForOverflow = true)
     {
-        number = TrimPrefix(number.ToUpper(), from);
+        var parts = TrimPrefix(number.ToUpperInvariant(), from).Split('.');
+        var whole = ConvertWhole(parts[0].TrimStart('0'), from, to, checkForOverflow);
+        if (parts.Length == 1)
+        {
+            return whole;
+        }
+
+        // Multiply the fractional digits in the source base. Each carry is one target digit.
+        // Stop after 64 places for fractions that repeat in the target base.
+        var digits = parts[1].TrimEnd('0').Select(c => Bases.IndexOf(c)).ToArray();
+        var fraction = new System.Text.StringBuilder();
+        while (fraction.Length < 64 && digits.Any(digit => digit != 0))
+        {
+            var carry = 0;
+            for (int i = digits.Length - 1; i >= 0; i--)
+            {
+                var value = digits[i] * (int)to + carry;
+                digits[i] = value % (int)from;
+                carry = value / (int)from;
+            }
+            fraction.Append(Bases[carry]);
+        }
+
+        return fraction.Length == 0 ? whole : $"{whole}.{fraction}";
+    }
+
+    private static string ConvertWhole(string number, ulong from, ulong to, bool checkForOverflow)
+    {
         if (number.Length == 0)
         {
             return "0";
