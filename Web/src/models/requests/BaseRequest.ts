@@ -6,6 +6,7 @@
   LinkZip,
   Radix,
   Temperature,
+  IP,
 }
 
 export class BaseRequest {

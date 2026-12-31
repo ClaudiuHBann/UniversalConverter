@@ -33,6 +33,7 @@ internal static class DI
 
         serviceCollection.AddSingleton<RankUCService>();
         serviceCollection.AddSingleton<CommonUCService>();
+        serviceCollection.AddTransient<IPUCService>();
         serviceCollection.AddTransient<RadixUCService>();
         serviceCollection.AddTransient<LinkZipUCService>();
         serviceCollection.AddTransient<CurrencyUCService>();

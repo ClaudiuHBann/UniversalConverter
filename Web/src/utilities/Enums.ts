@@ -7,6 +7,7 @@ export enum ESearchParam {
 
 export enum ECategory {
   Currency = "Currency",
+  IP = "IP",
   LinkZip = "LinkZip",
   Radix = "Radix",
   Temperature = "Temperature",

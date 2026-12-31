@@ -26,6 +26,7 @@ const categoryToService = new Map<
   BaseUCService<BaseRequest, BaseResponse>
 >([
   [ECategory.Currency, uc.currency],
+  [ECategory.IP, uc.ip],
   [ECategory.LinkZip, uc.linkZip],
   [ECategory.Radix, uc.radix],
   [ECategory.Temperature, uc.temperature],
