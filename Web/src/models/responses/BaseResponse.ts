@@ -8,6 +8,7 @@
   LinkZip,
   Radix,
   Temperature,
+  IP,
 }
 
 export class BaseResponse {

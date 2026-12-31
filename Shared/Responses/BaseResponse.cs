@@ -12,7 +12,8 @@ public class BaseResponse
         FromTo,
         LinkZip,
         Radix,
-        Temperature
+        Temperature,
+        IP
     }
 
     public EType Type { get; }

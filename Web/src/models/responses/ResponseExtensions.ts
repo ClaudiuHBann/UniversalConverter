@@ -2,6 +2,7 @@ import { ErrorResponse } from "./ErrorResponse";
 import { BaseResponse, EResponse } from "./BaseResponse";
 import { CommonResponse } from "./CommonResponse";
 import { CurrencyResponse } from "./CurrencyResponse";
+import { IPResponse } from "./IPResponse";
 import { FromToResponse } from "./FromToResponse";
 import { LinkZipResponse } from "./LinkZipResponse";
 import { RadixResponse } from "./RadixResponse";
@@ -19,6 +20,13 @@ export function ToOutput(response: BaseResponse, input: string) {
     case EResponse.Currency:
       return JoinLikeInput(
         (response as CurrencyResponse).money,
+        input,
+        WhitespaceOrComma
+      );
+
+    case EResponse.IP:
+      return JoinLikeInput(
+        (response as IPResponse).values,
         input,
         WhitespaceOrComma
       );
@@ -74,6 +82,10 @@ export function CreateResponse(type: EResponse, data: any) {
 
     case EResponse.FromTo:
       response = new FromToResponse();
+      break;
+
+    case EResponse.IP:
+      response = new IPResponse();
       break;
 
     case EResponse.LinkZip:

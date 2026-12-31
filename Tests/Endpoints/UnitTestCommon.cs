@@ -20,6 +20,7 @@ internal class UnitTestCommon : UnitTestBase
         Dictionary<string, string> fromToAll = [];
 
         fromToAll.Add("Currency", (await _service.Currency.FromTo()).ToJSON());
+        fromToAll.Add("IP", (await _service.IP.FromTo()).ToJSON());
         fromToAll.Add("LinkZip", (await _service.LinkZip.FromTo()).ToJSON());
         fromToAll.Add("Radix", (await _service.Radix.FromTo()).ToJSON());
         fromToAll.Add("Temperature", (await _service.Temperature.FromTo()).ToJSON());

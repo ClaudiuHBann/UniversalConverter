@@ -1,6 +1,7 @@
 import { ERequest } from "./BaseRequest";
 import { CommonRequest } from "./CommonRequest";
 import { CurrencyRequest } from "./CurrencyRequest";
+import { IPRequest } from "./IPRequest";
 import { LinkZipRequest } from "./LinkZipRequest";
 import { RadixRequest } from "./RadixRequest";
 import { TemperatureRequest } from "./TemperatureRequest";
@@ -16,6 +17,9 @@ export function ToRequest(type: ECategory): ERequest {
   switch (type) {
     case ECategory.Currency:
       return ERequest.Currency;
+
+    case ECategory.IP:
+      return ERequest.IP;
 
     case ECategory.LinkZip:
       return ERequest.LinkZip;
@@ -43,6 +47,7 @@ export function ParseInput(type: ERequest, input: string) {
     case ERequest.LinkZip:
       return SplitByAnySpace(input);
 
+    case ERequest.IP:
     case ERequest.Radix:
       return SplitByAnySpaceAndComma(input);
 
@@ -80,6 +85,10 @@ export function CreateRequest(
 
     case ERequest.Currency:
       request = new CurrencyRequest(from!, to!);
+      break;
+
+    case ERequest.IP:
+      request = new IPRequest(from!, to!);
       break;
 
     case ERequest.LinkZip:
